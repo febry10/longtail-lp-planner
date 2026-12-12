@@ -1,19 +1,19 @@
 # CoinGecko Long Tail — submission pack (Trading & Financial Markets track)
 Track: "Long Tail: Trading & Financial Markets with Coingecko Data" (Superteam Earn).
 Deadline: 2026-12-15 23:59 UTC (2026-12-16 06:59 WIB). Winners announced 2026-12-22.
-Repo: (CREATE NEW PUBLIC REPO `febry10/longtail-lp-planner` from ~/workspace/coingecko-longtail-trading and paste its URL here)
+Repo: https://github.com/febry10/longtail-lp-planner
 NOTE: no API key in the repo — public CoinGecko API, no key required.
 
 ## Field texts (copy-paste, one field at a time)
 
 **Link to Your Submission:**
-(REPO URL — fill after creating the GitHub repo)
+https://github.com/febry10/longtail-lp-planner
 
 **Public GitHub repository:**
-(REPO URL — fill after creating the GitHub repo)
+https://github.com/febry10/longtail-lp-planner
 
 **Demo video, up to 3 minutes:**
-(DEMO VIDEO LINK — fill after TTS/video is assembled from demo/script.txt and uploaded)
+https://www.youtube.com/watch?v=ksM24or_jIg
 
 **Project name and one-line pitch:**
 LongTail LP Planner — a paper LP planner for Solana DEX pools: Hold vs LP, fee income vs impermanent loss, with the risk shown plainly.
