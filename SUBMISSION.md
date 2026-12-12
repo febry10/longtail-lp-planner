@@ -27,7 +27,7 @@ Tokens are looked up by their Solana contract (mint) address — never by ticker
 **Team members' X handles:**
 @NarutoU53719515
 
-**Tweet Link:** (fill after posting the demo/announcement on X)
+**Tweet Link:** https://x.com/NarutoU53719515/status/2131808645742801018 (posted 2026-12-13 by Luxyva from @NarutoU53719515; filled into submission at submit time, verified in Edit form with green check)
 
 **Anything Else:**
 Live run verified 2026-12-13: BONK vs SOL, $1,000 position, 0.25% fee tier, assumed pool TVL $1,000,000 — Hold $713.36 (−28.66%), LP no fees $713.34 (−28.67%), LP with fee estimate $1,328.83 (+32.88%). Ratio change +1.37% (IL −0.00%), fee estimate $862.83, worst ratio drawdown 15.10%, daily ratio volatility 2.51%. Tests 13/13 passing, zero dependencies, Node >= 18, fixture mode included. Honest limitation, stated in the app and README: real pool TVL and fees are NOT measured — CoinGecko public endpoints do not expose them, so fees are an estimate from stated assumptions (24h volume × 30 × fee tier × position / assumed pool TVL); full-range only, no concentrated liquidity; 30-day window only. Descriptive only, not financial advice.
@@ -37,6 +37,6 @@ Live run verified 2026-12-13: BONK vs SOL, $1,000 position, 0.25% fee tier, assu
 - [x] Live run verified: BONK vs SOL (docs/live-run-bonk.txt)
 - [x] Screenshots: planner result (snapshot render, labeled, matches fixture numbers), start state, CLI live run
 - [x] Demo voiceover script (demo/script.txt, ~70s)
-- [ ] Create public GitHub repo `febry10/longtail-lp-planner`, push, paste URL above
-- [ ] TTS + video from demo/script.txt (main agent), upload to YouTube (Unlisted), paste link above
-- [ ] Submit on Superteam before 2026-12-15 23:59 UTC (user's Chrome, already logged in — same as Analytics and Consumer tracks). ALSO: user said to fill in the Tweet Link (field "c") — post the demo on X from @NarutoU53719515 and add the link.
+- [x] Public GitHub repo https://github.com/febry10/longtail-lp-planner created and pushed
+- [x] TTS + 71s video built, uploaded to YouTube Unlisted https://www.youtube.com/watch?v=ksM24or_jIg
+- [x] SUBMITTED 2026-12-13 00:57 WIB via user's Chrome: 'Submission Received!', button changed to 'Edit Submission', count 412 -> 413; Tweet Link verified in Edit form. No confirmation number shown.
