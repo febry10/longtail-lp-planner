@@ -1,0 +1,31 @@
+LongTail LP Planner — demo voiceover script (60–75 seconds, English)
+Read at a calm, clear pace, like explaining to a friend who trades. Total: ~70s.
+
+[0–8s — HOOK]
+Most people who provide liquidity lose money and never know why. The fees
+look great. The impermanent loss eats them quietly. So before you put a
+single dollar in a pool — let's do the math.
+
+[8–20s — THE ACTION]
+This is LongTail LP Planner. You paste the token's address — here's BONK —
+you set one thousand dollars, a quarter-percent fee tier, and tap Plan.
+Thirty days of real prices, and you get your answer.
+
+[20–45s — THE NUMBERS]
+Holding half BONK and half SOL would have left you with seven hundred and
+thirteen dollars — both legs fell hard this month, SOL from eighty-one
+dollars to fifty-eight. The LP, before fees, is basically the same: seven
+hundred and thirteen dollars. The impermanent loss was almost zero — the
+ratio barely moved. Add the fee estimate, and the LP lands at one thousand
+three hundred and twenty-nine dollars. But — and the app says this loudly —
+that fee number is an estimate. The real pool could be ten times bigger,
+and then the fees are ten times smaller.
+
+[45–60s — THE RISK]
+And the risk is right there too: the pair's ratio dropped fifteen percent
+from its peak inside the month, and it moves about two and a half percent
+a day. That's the number that decides whether the next thirty days hurt.
+
+[60–70s — CLOSE]
+No wallet. No trading. Just the numbers, and the risk, before you commit.
+LongTail LP Planner. Data by CoinGecko.

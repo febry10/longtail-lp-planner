@@ -1,0 +1,25 @@
+LongTail LP Planner — Bonk (BONK) vs SOL  [live (CoinGecko public API)]
+Token: DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
+Window: 30 days, 721 price points  ·  Position: $1,000.00  ·  Fee tier: 0.25%  ·  Assumed pool TVL: $1,000,000.00
+
+Token/SOL ratio change: 1.37%  (ratio 3.239e-8 -> 3.283e-8)
+Impermanent loss:       -0.00%
+Fee income estimate:    $862.83  (86.28% of position)
+
+Outcomes on a $1,000.00 position:
+  Hold 50/50:        $713.36  (-28.66%)
+  LP, no fees:       $713.34  (-28.67%)
+  LP, with fees:     $1,328.83  (32.88%)
+
+Risk:
+  Worst ratio drawdown (30d): 15.10%
+  Daily volatility of ratio:  2.51%
+
+Assumptions (read before trusting the fee number):
+  - Full-range constant-product LP, no rebalancing, fees compounded in.
+  - Fee estimate = 24h volume x 30 days x fee tier x (position / assumed pool TVL).
+  - Real pool TVL and real pool fees are NOT measured: CoinGecko public
+    endpoints do not expose them. 30-day window only.
+  - Past impermanent loss does not predict future impermanent loss.
+  - Descriptive only, not financial advice.
+Data by CoinGecko.

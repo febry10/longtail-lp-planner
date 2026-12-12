@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LongTail LP Planner — would this LP have paid?</title>
+<style>
+  :root { color-scheme: light; --bg:#f8fafc; --card:#fff; --ink:#0f172a; --mut:#64748b; --line:#e2e8f0; --green:#15803d; --amber:#b45309; --red:#b91c1c; --accent:#0e7490; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 4px 0 2px; }
+  .sub { color: var(--mut); margin: 0 0 18px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; }
+  label { display:block; font-size:.85rem; color:var(--mut); margin: 10px 0 4px; }
+  input, select { width:100%; padding: 10px 12px; font-size: 1rem; border:1px solid var(--line); border-radius: 10px; background:#fff; color:var(--ink); }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  button { width:100%; margin-top:16px; padding: 13px; font-size: 1.05rem; font-weight: 700; border:0; border-radius: 12px; background: var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.55; cursor: wait; }
+  .chips { display:flex; gap:8px; flex-wrap: wrap; margin-top: 10px; }
+  .chips button { width:auto; margin:0; padding: 7px 12px; font-size:.9rem; background:#e0f2fe; color:#075985; font-weight:600; }
+  .outcomes { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 640px) { .outcomes { grid-template-columns: 1fr; } }
+  .outcome { border:1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .outcome h3 { margin:0 0 4px; font-size:.95rem; }
+  .outcome .big { font-size: 1.5rem; font-weight: 800; }
+  .outcome .pct { font-size: 1.05rem; font-weight: 700; }
+  .good { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); }
+  .verdict { font-size: 1.25rem; font-weight: 800; padding: 12px 14px; border-radius: 12px; margin: 4px 0 12px; }
+  .verdict.good { background:#dcfce7; color:#14532d; }
+  .verdict.warn { background:#fef3c7; color:#78350f; }
+  .verdict.bad { background:#fee2e2; color:#7f1d1d; }
+  table { width:100%; border-collapse: collapse; font-size:.95rem; }
+  td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align:right; font-weight: 700; }
+  .note { font-size:.85rem; color: var(--mut); }
+  .assumptions { font-size:.9rem; color: var(--mut); }
+  .assumptions li { margin: 4px 0; }
+  #status { min-height: 1.2em; color: var(--mut); margin: 8px 0 0; }
+  #error { color: var(--red); font-weight: 600; }
+  svg.chart { width:100%; height: 140px; display:block; }
+  .attr { text-align:center; color: var(--mut); font-size:.85rem; margin-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LongTail LP Planner</h1>
+  <p class="sub">Would providing liquidity have beaten just holding? Paste a Solana token, pick a size — get the answer in dollars, with the risk shown plainly. Paper figures only: no trading, no wallet.</p>
+
+  <div class="card">
+    <label for="addr">Token contract address (Solana)</label>
+    <input id="addr" value="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" spellcheck="false" autocomplete="off">
+    <div class="chips">
+      <button type="button" data-preset="bonk">BONK / SOL</button>
+      <button type="button" data-preset="wif">WIF / SOL</button>
+      <button type="button" data-preset="solusdc">SOL / USDC</button>
+      <button type="button" data-preset="sample">Try a sample</button>
+    </div>
+    <div class="row">
+      <div>
+        <label for="size">Position size (USD)</label>
+        <input id="size" type="number" min="1" step="any" value="1000">
+      </div>
+      <div>
+        <label for="tier">Fee tier</label>
+        <select id="tier">
+          <option value="0.0005">0.05% (stable / tight)</option>
+          <option value="0.0025" selected>0.25% (Raydium-style)</option>
+          <option value="0.01">1% (volatile / exotic)</option>
+        </select>
+      </div>
+    </div>
+    <label for="tvl">Assumed pool size / TVL (USD) — your share of fees depends on this</label>
+    <input id="tvl" type="number" min="1" step="any" value="1000000">
+    <p class="note">Fees are an estimate, not a measurement: real pool TVL and fees are not exposed by CoinGecko's public API. A pool 10&times; bigger than assumed would pay 10&times; less in fees.</p>
+    <button id="go" type="button">Plan this LP</button>
+    <p id="status"></p>
+    <p id="error"></p>
+  </div>
+
+  <div id="results" hidden>
+    <div class="card">
+      <div id="verdict" class="verdict"></div>
+      <div class="outcomes">
+        <div class="outcome"><h3>Just hold 50/50</h3><div class="big" id="holdUsd"></div><div class="pct" id="holdPct"></div><div class="note">Half token, half SOL, untouched for 30 days.</div></div>
+        <div class="outcome"><h3>LP, before fees</h3><div class="big" id="lpUsd"></div><div class="pct" id="lpPct"></div><div class="note">Same start, in a full-range pool. The gap vs Hold is the impermanent loss.</div></div>
+        <div class="outcome"><h3>LP, with fee estimate</h3><div class="big" id="lpfUsd"></div><div class="pct" id="lpfPct"></div><div class="note">LP plus the estimated 30-day fee income (see assumptions).</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Token / SOL ratio, last 30 days</h3>
+      <svg id="chart" class="chart" viewBox="0 0 600 140" preserveAspectRatio="none" role="img" aria-label="Ratio chart"></svg>
+      <table>
+        <tr><td>Ratio change over 30 days</td><td id="rChange"></td></tr>
+        <tr><td>Impermanent loss</td><td id="il"></td></tr>
+        <tr><td>Fee income estimate</td><td id="fees"></td></tr>
+        <tr><td>Token price, start &rarr; end</td><td id="tPrice"></td></tr>
+        <tr><td>SOL price, start &rarr; end</td><td id="sPrice"></td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Risk, plainly</h3>
+      <table>
+        <tr><td>Worst ratio drawdown in the 30 days</td><td id="dd"></td></tr>
+        <tr><td>Daily volatility of the ratio</td><td id="vol"></td></tr>
+        <tr><td>Price points used</td><td id="pts"></td></tr>
+      </table>
+      <p class="note" id="riskNote"></p>
+    </div>
+
+    <div class="card assumptions">
+      <h3 style="margin-top:0">Assumptions — read before trusting the fee number</h3>
+      <ul>
+        <li>Full-range constant-product pool, no rebalancing, fees compounded into the position.</li>
+        <li>Fee estimate = 24h volume &times; 30 days &times; fee tier &times; (your position / assumed pool TVL). Volume is the token's total 24h volume across venues, a proxy — not the pool's own volume.</li>
+        <li>Real pool TVL and real pool fees are NOT measured: CoinGecko's public endpoints do not expose them.</li>
+        <li>30-day window only. Past impermanent loss does not predict future impermanent loss.</li>
+        <li>Descriptive only — not financial advice.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="attr">Data by CoinGecko · LongTail LP Planner</p>
+</main>
+<script>
+const API = "https://api.coingecko.com/api/v3";
+const SOL = "So11111111111111111111111111111111111111112";
+const WIF = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm";
+const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+
+// Labeled sample data (BONK/SOL-shaped daily series) for offline / snapshot renders.
+const SAMPLE = {"label":"snapshot","tokenPrices":[[1794441600000,0.000002653038],[1794528000000,0.000002680473],[1794614400000,0.00000263006],[1794700800000,0.000002569331],[1794787200000,0.000002472678],[1794873600000,0.00000248469],[1794960000000,0.000002523622],[1795046400000,0.000002447072],[1795132800000,0.000002384921],[1795219200000,0.000002468998],[1795305600000,0.000002386593],[1795392000000,0.000002417511],[1795478400000,0.00000238175],[1795564800000,0.000002362132],[1795651200000,0.000002272598],[1795737600000,0.000002209914],[1795824000000,0.000002246428],[1795910400000,0.000002190653],[1795996800000,0.000002130949],[1796083200000,0.000002179026],[1796169600000,0.000002173226],[1796256000000,0.000002162394],[1796342400000,0.000002140206],[1796428800000,0.000002125253],[1796515200000,0.000002091226],[1796601600000,0.000001965417],[1796688000000,0.000001942459],[1796774400000,0.000002026507],[1796860800000,0.00000192966],[1796947200000,0.000001952374],[1797033600000,0.000001935803]],"solPrices":[[1794441600000,81.5946],[1794528000000,81.3837],[1794614400000,80.5596],[1794700800000,78.0631],[1794787200000,77.5195],[1794873600000,79.132],[1794960000000,77.3278],[1795046400000,75.2722],[1795132800000,76.427],[1795219200000,75.4485],[1795305600000,73.0041],[1795392000000,71.536],[1795478400000,73.4078],[1795564800000,70.1867],[1795651200000,70.918],[1795737600000,69.0642],[1795824000000,69.6599],[1795910400000,68.1772],[1795996800000,67.552],[1796083200000,66.9589],[1796169600000,66.6978],[1796256000000,64.2776],[1796342400000,64.0062],[1796428800000,62.4888],[1796515200000,62.0888],[1796601600000,61.799],[1796688000000,60.1942],[1796774400000,59.6263],[1796860800000,59.7343],[1796947200000,58.8731],[1797033600000,58.1361]],"volume24hUsd":9100000,"name":"Bonk (sample)","symbol":"BONK"};
+
+const $ = (id) => document.getElementById(id);
+const pct = (x) => (x * 100).toFixed(2) + "%";
+const usd = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtPrice = (x) => x >= 1 ? "$" + x.toFixed(2) : "$" + x.toPrecision(3);
+
+function ilFactor(r) { return (2 * Math.sqrt(r)) / (1 + r); }
+function maxDrawdown(s) { let peak = s[0], worst = 0; for (const v of s) { if (v > peak) peak = v; const dd = (peak - v) / peak; if (dd > worst) worst = dd; } return worst; }
+function dailyVol(s) { const rets = []; for (let i = 1; i < s.length; i++) rets.push(s[i] / s[i - 1] - 1); const m = rets.reduce((a, b) => a + b, 0) / rets.length; return Math.sqrt(rets.reduce((a, b) => a + (b - m) ** 2, 0) / (rets.length - 1)); }
+
+function compute(tokenPrices, solPrices, volume24hUsd, position, tier, tvl) {
+  // align SOL price to each token timestamp (nearest at-or-before)
+  const ratios = []; let j = 0;
+  for (const [ts, tp] of tokenPrices) {
+    while (j + 1 < solPrices.length && solPrices[j + 1][0] <= ts) j++;
+    if (solPrices[j][1] > 0 && tp > 0) ratios.push(tp / solPrices[j][1]);
+  }
+  const r = ratios[ratios.length - 1] / ratios[0];
+  const il = ilFactor(r) - 1;
+  const hold = 0.5 * (tokenPrices.at(-1)[1] / tokenPrices[0][1] - 1) + 0.5 * (solPrices.at(-1)[1] / solPrices[0][1] - 1);
+  const lpNoFees = (1 + hold) * ilFactor(r) - 1;
+  const fees = volume24hUsd * 30 * tier * (position / tvl);
+  const lpWithFees = (1 + lpNoFees) * (1 + fees / position) - 1;
+  // daily sample for risk
+  const daily = []; let next = tokenPrices[0][0];
+  for (let i = 0; i < ratios.length; i++) { if (tokenPrices[i][0] >= next) { daily.push(ratios[i]); next = tokenPrices[i][0] + 86400000; } }
+  if (daily.at(-1) !== ratios.at(-1)) daily.push(ratios.at(-1));
+  return { r, il, hold, lpNoFees, lpWithFees, fees, ratios, tokenStart: tokenPrices[0][1], tokenEnd: tokenPrices.at(-1)[1], solStart: solPrices[0][1], solEnd: solPrices.at(-1)[1], dd: maxDrawdown(daily), vol: dailyVol(daily), points: ratios.length };
+}
+
+function drawChart(ratios) {
+  const svg = $("chart"); const W = 600, H = 140, P = 8;
+  const min = Math.min(...ratios), max = Math.max(...ratios), span = max - min || 1;
+  const pts = ratios.map((v, i) => [P + (i / (ratios.length - 1)) * (W - 2 * P), H - P - ((v - min) / span) * (H - 2 * P)]);
+  const d = pts.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="#0e7490" stroke-width="2"/>` +
+    `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4" fill="#0e7490"/>` +
+    `<text x="10" y="18" font-size="11" fill="#64748b">high ${max.toExponential(2)}</text>` +
+    `<text x="10" y="${H - 6}" font-size="11" fill="#64748b">low ${min.toExponential(2)}</text>`;
+}
+
+function render(plan, meta) {
+  const { position } = meta;
+  $("results").hidden = false;
+  const verdict = $("verdict");
+  if (plan.lpWithFees > plan.hold && plan.lpWithFees > 0) {
+    verdict.textContent = "On these 30 days, the LP would have beaten holding — mostly thanks to the fee estimate. Check the assumptions before believing the fee number.";
+    verdict.className = "verdict good";
+  } else if (plan.lpWithFees > plan.hold) {
+    verdict.textContent = "The LP would have beaten holding, but both lost money over these 30 days. Fees only softened the fall.";
+    verdict.className = "verdict warn";
+  } else {
+    verdict.textContent = "Holding would have beaten the LP over these 30 days — the fees did not cover the impermanent loss.";
+    verdict.className = "verdict bad";
+  }
+  const set = (id, v, p, cls) => { $(id).textContent = v; $(p).textContent = cls; };
+  $("holdUsd").textContent = usd(position * (1 + plan.hold));
+  $("holdPct").textContent = pct(plan.hold);
+  $("holdPct").className = "pct " + (plan.hold >= 0 ? "good" : "bad");
+  $("lpUsd").textContent = usd(position * (1 + plan.lpNoFees));
+  $("lpPct").textContent = pct(plan.lpNoFees);
+  $("lpPct").className = "pct " + (plan.lpNoFees >= 0 ? "good" : "bad");
+  $("lpfUsd").textContent = usd(position * (1 + plan.lpWithFees));
+  $("lpfPct").textContent = pct(plan.lpWithFees);
+  $("lpfPct").className = "pct " + (plan.lpWithFees >= 0 ? "good" : "bad");
+  $("rChange").textContent = pct(plan.r - 1);
+  $("il").textContent = pct(plan.il);
+  $("fees").textContent = usd(plan.fees) + " (" + pct(plan.fees / position) + " of position)";
+  $("tPrice").textContent = fmtPrice(plan.tokenStart) + " → " + fmtPrice(plan.tokenEnd);
+  $("sPrice").textContent = fmtPrice(plan.solStart) + " → " + fmtPrice(plan.solEnd);
+  $("dd").textContent = pct(plan.dd);
+  $("vol").textContent = pct(plan.vol) + " / day";
+  $("pts").textContent = plan.points + " price points";
+  $("riskNote").textContent = "The pair's ratio fell as much as " + pct(plan.dd) + " from a peak inside the window, and moved about " + pct(plan.vol) + " a day. A bigger drawdown means a bigger impermanent loss if you had entered at the top.";
+  drawChart(plan.ratios);
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url);
+  if (res.status === 429) throw new Error("CoinGecko rate limit (429) — wait a minute and try again.");
+  if (!res.ok) throw new Error("CoinGecko request failed (HTTP " + res.status + "). The address may be unknown.");
+  return res.json();
+}
+
+async function run(sampleMode, usdcMode) {
+  $("error").textContent = "";
+  $("results").hidden = true;
+  const go = $("go"); go.disabled = true;
+  const position = Number($("size").value) || 1000;
+  const tier = Number($("tier").value);
+  const tvl = Number($("tvl").value) || 1000000;
+  try {
+    let plan;
+    if (sampleMode) {
+      $("status").textContent = "Snapshot — labeled sample data, not a live fetch.";
+      plan = compute(SAMPLE.tokenPrices, SAMPLE.solPrices, SAMPLE.volume24hUsd, position, tier, tvl);
+    } else {
+      const addr = $("addr").value.trim();
+      if (!addr) throw new Error("Paste a Solana token address first.");
+      $("status").textContent = "Fetching 30 days of prices from CoinGecko…";
+      const [coin, tokenChart, solChart] = await Promise.all([
+        fetchJson(`${API}/coins/solana/contract/${addr}`),
+        fetchJson(`${API}/coins/solana/contract/${addr}/market_chart?vs_currency=usd&days=30`),
+        fetchJson(`${API}/coins/solana/contract/${SOL}/market_chart?vs_currency=usd&days=30`),
+      ]);
+      const volume24hUsd = coin.market_data?.total_volume?.usd ?? 0;
+      const solPrices = usdcMode ? solChart.prices.map(([ts]) => [ts, 1]) : solChart.prices;
+      // for SOL/USDC the "token" is SOL itself: ratio = SOL / 1
+      const tokenPrices = usdcMode ? solChart.prices : tokenChart.prices;
+      plan = compute(tokenPrices, solPrices, volume24hUsd, position, tier, tvl);
+      $("status").textContent = "Live — " + coin.name + " (" + (coin.symbol || "").toUpperCase() + ") vs " + (usdcMode ? "USDC" : "SOL") + ", 30 days. Data by CoinGecko.";
+    }
+    render(plan, { position });
+  } catch (e) {
+    $("error").textContent = e.message;
+    $("status").textContent = "";
+  } finally {
+    go.disabled = false;
+  }
+}
+
+document.querySelectorAll(".chips button").forEach((b) => {
+  b.addEventListener("click", () => {
+    const p = b.dataset.preset;
+    if (p === "bonk") { $("addr").value = BONK; run(false, false); }
+    if (p === "wif") { $("addr").value = WIF; run(false, false); }
+    if (p === "solusdc") { $("addr").value = SOL; run(false, true); }
+    if (p === "sample") { run(true, false); }
+  });
+});
+$("go").addEventListener("click", () => run(false, false));
+if (new URLSearchParams(location.search).get("sample") === "1") run(true, false);
+</script>
+</body>
+</html>
